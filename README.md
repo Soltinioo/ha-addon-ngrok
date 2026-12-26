@@ -2,7 +2,7 @@
 
 An unofficial Home Assistant app for opening ngrok public TCP tunnels for Traccar GPS tracking servers, including trackers such as SinoTrack and TK103, and for forwarding HTTP/TLS services.
 
-- Stable ngrok v3 agent (minimum 3.39.16) and community base image 21.0.6.
+- Prebuilt ngrok v3 agent 3.39.17 and community base image 21.0.6.
 - Existing tunnel settings work with the v3 agent configuration; modern named endpoints are also supported.
 - Configuration is generated using jq and checked before ngrok starts.
 - Local inspector and agent API (optional, trusted LAN only).
@@ -16,11 +16,13 @@ In Home Assistant, go to **Settings → Apps → App store → Repositories**, a
 https://github.com/Soltinioo/ha-addon-ngrok
 ```
 
-Install **ngrok Client (Local)**. See [documentation](ngrok_latest/DOCS.md) for configuration and migration.
+Install **ngrok Client (Local)**. Home Assistant downloads the matching prebuilt AMD64 or ARM64 image from GHCR instead of building it locally. See [documentation](ngrok_latest/DOCS.md) for configuration and migration.
 
 ## Updates
 
-The image downloads the stable v3 agent at build time. The exact patch version can vary between builds. Check the startup log for the installed version. Restarting the app does not download a new agent.
+The released image is fixed to a version tag; installation and restart do not build or update the agent. Current image: `ghcr.io/soltinioo/ha-addon-ngrok:21.0.6.3.39.17-1`.
+
+Maintainers: run [Publish ngrok images](https://github.com/Soltinioo/ha-addon-ngrok/actions/workflows/publish.yml) manually with a new release tag and the exact expected stable ngrok agent version. The build checks both platforms and the TCP configuration before publishing a shared multi-platform manifest. After the anonymous pull checks pass, update `ngrok_latest/config.json` to the new version and update the changelog. Do not reuse a published release tag. The `Verify public ngrok images` workflow can also be run manually without rebuilding.
 
 ## Credits and license
 

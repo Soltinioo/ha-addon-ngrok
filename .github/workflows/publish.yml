@@ -1,8 +1,5 @@
 name: Publish ngrok images
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/publish.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -111,17 +108,8 @@ jobs:
   verify:
     if: ${{ always() && (inputs.verify_only || needs.manifest.result == 'success') }}
     needs: manifest
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Pull both platforms without credentials
-        run: |
-          set -euo pipefail
-          export DOCKER_CONFIG="$(mktemp -d)"
-          for platform in linux/amd64 linux/arm64; do
-            docker pull --platform "$platform" "$IMAGE:$VERSION"
-            docker image inspect "$IMAGE:$VERSION" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "io.hass.version"}} {{index .Config.Labels "io.hass.arch"}}'
-            test "$(docker image inspect "$IMAGE:$VERSION" --format '{{.Os}}/{{.Architecture}}')" = "$platform"
-            test "$(docker image inspect "$IMAGE:$VERSION" --format '{{index .Config.Labels "io.hass.version"}}')" = "$VERSION"
-            docker image rm "$IMAGE:$VERSION"
-          done
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verify-images.yml
+    with:
+      version: ${{ inputs.version }}

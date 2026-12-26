@@ -1,0 +1,47 @@
+name: Verify public ngrok images
+on:
+  push:
+    branches: [main]
+    paths:
+      - ngrok_latest/config.json
+      - .github/workflows/verify-images.yml
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+          - platform: linux/arm64
+            arch: aarch64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Anonymous pull and platform-specific inspection
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          version="${REQUESTED_VERSION:-$(jq -er .version ngrok_latest/config.json)}"
+          [[ "$version" =~ ^[0-9]+([.-][0-9]+)+$ ]]
+          image="ghcr.io/soltinioo/ha-addon-ngrok:$version"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker pull --platform "$PLATFORM" "$image"
+          docker image inspect --platform "$PLATFORM" "$image" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "io.hass.version"}} {{index .Config.Labels "io.hass.arch"}} {{index .Config.Labels "io.hass.type"}}'
+          test "$(docker image inspect --platform "$PLATFORM" "$image" --format '{{.Os}}/{{.Architecture}}')" = "$PLATFORM"
+          test "$(docker image inspect --platform "$PLATFORM" "$image" --format '{{index .Config.Labels "io.hass.version"}}')" = "$version"
+          test "$(docker image inspect --platform "$PLATFORM" "$image" --format '{{index .Config.Labels "io.hass.arch"}}')" = "$ARCH"
+          test "$(docker image inspect --platform "$PLATFORM" "$image" --format '{{index .Config.Labels "io.hass.type"}}')" = "app"

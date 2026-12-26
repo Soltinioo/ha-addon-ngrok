@@ -1,3 +1,9 @@
+# 21.0.6.3.39.17-1 — 2026-12-26
+
+- Publish tested, versioned AMD64 and ARM64 images to GHCR with a shared multi-architecture manifest.
+- Include ngrok agent 3.39.17; Home Assistant downloads a ready image instead of building locally.
+- Rebuilds are initiated manually in GitHub Actions; configuration and TCP tunnel support are unchanged.
+
 # 21.0.6.3.39.16-2
 
 - Use the stable v3 download and validate the supported range (>=3.39.16, <4). This fixes builds receiving 3.39.17 on AMD64 and ARM64.
