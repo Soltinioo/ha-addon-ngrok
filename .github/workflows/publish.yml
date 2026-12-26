@@ -1,0 +1,127 @@
+name: Publish ngrok images
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish.yml']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag (must match the app config version before release)
+        default: '21.0.6.3.39.17-1'
+        required: true
+      agent_version:
+        description: Exact ngrok version expected from the stable download
+        default: '3.39.17'
+        required: true
+      verify_only:
+        description: Only verify anonymous pulls of an existing release
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ngrok-publish
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/soltinioo/ha-addon-ngrok
+  VERSION: ${{ inputs.version || '21.0.6.3.39.17-1' }}
+  AGENT_VERSION: ${{ inputs.agent_version || '3.39.17' }}
+jobs:
+  build:
+    if: ${{ !inputs.verify_only }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+          - arch: aarch64
+            platform: linux/arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and verify exact release
+        env:
+          ARCH: ${{ matrix.arch }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+([.-][0-9]+)+$ ]]
+          [[ "$AGENT_VERSION" =~ ^3\.[0-9]+\.[0-9]+$ ]]
+          docker buildx build --load --platform "$PLATFORM" \
+            --build-arg BUILD_ARCH="$ARCH" \
+            --build-arg BUILD_FROM=ghcr.io/hassio-addons/base:21.0.6 \
+            --label "io.hass.version=$VERSION" \
+            --label "io.hass.arch=$ARCH" \
+            --label "io.hass.type=app" \
+            --label "io.hass.name=ngrok Client (Local)" \
+            --label "io.hass.description=ngrok client for TCP, HTTP and TLS tunnels" \
+            --label "io.hass.url=https://github.com/Soltinioo/ha-addon-ngrok" \
+            --label "org.opencontainers.image.source=https://github.com/Soltinioo/ha-addon-ngrok" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:$VERSION-$ARCH" ngrok_latest
+          actual="$(docker run --rm --platform "$PLATFORM" --entrypoint /usr/local/bin/ngrok "$IMAGE:$VERSION-$ARCH" version)"
+          echo "$actual"
+          test "$actual" = "ngrok version $AGENT_VERSION"
+          printf '%s\n' '{"auth_token":"fixture-token","region":"eu","tunnels":[{"name":"tracker-one","proto":"tcp","addr":"5002"},{"name":"tracker-two","proto":"tcp","addr":"5013"}]}' |
+            jq -e -f ngrok_latest/rootfs/usr/share/ngrok/config.jq > /tmp/ngrok-test.yml
+          docker run --rm --platform "$PLATFORM" \
+            -v /tmp/ngrok-test.yml:/tmp/ngrok-test.yml:ro \
+            --entrypoint /usr/local/bin/ngrok "$IMAGE:$VERSION-$ARCH" config check --config /tmp/ngrok-test.yml
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push tested image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: docker push "$IMAGE:$VERSION-$ARCH"
+  manifest:
+    if: ${{ !inputs.verify_only }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish multi-architecture version
+        run: |
+          set -euo pipefail
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            echo "Release already exists; choose a new version instead of replacing it."
+            exit 1
+          fi
+          docker buildx imagetools create --tag "$IMAGE:$VERSION" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-aarch64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+  verify:
+    if: ${{ always() && (inputs.verify_only || needs.manifest.result == 'success') }}
+    needs: manifest
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Pull both platforms without credentials
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$(mktemp -d)"
+          for platform in linux/amd64 linux/arm64; do
+            docker pull --platform "$platform" "$IMAGE:$VERSION"
+            docker image inspect "$IMAGE:$VERSION" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "io.hass.version"}} {{index .Config.Labels "io.hass.arch"}}'
+            test "$(docker image inspect "$IMAGE:$VERSION" --format '{{.Os}}/{{.Architecture}}')" = "$platform"
+            test "$(docker image inspect "$IMAGE:$VERSION" --format '{{index .Config.Labels "io.hass.version"}}')" = "$VERSION"
+            docker image rm "$IMAGE:$VERSION"
+          done
