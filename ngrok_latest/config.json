@@ -1,6 +1,6 @@
 {
   "name": "ngrok Client (Local)",
-  "version": "21.0.6.3.39.16-1",
+  "version": "21.0.6.3.39.16-2",
   "slug": "ngrok_latest",
   "description": "ngrok client for Home Assistant with TCP tunnels for Traccar GPS trackers (SinoTrack, TK103) and HTTP/TLS services.",
   "url": "https://github.com/Soltinioo/ha-addon-ngrok",

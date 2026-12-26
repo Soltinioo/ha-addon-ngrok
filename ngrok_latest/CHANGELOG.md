@@ -1,3 +1,7 @@
+# 21.0.6.3.39.16-2
+
+- Use the stable v3 download and validate the supported range (>=3.39.16, <4). This fixes builds receiving 3.39.17 on AMD64 and ARM64.
+
 # 21.0.6.3.39.16-1 — 2026-12-26
 
 - Rename to ngrok Client (Local); remove experimental stage metadata.
