@@ -1,0 +1,47 @@
+{
+  "name": "ngrok Client (Local)",
+  "version": "21.0.6.3.39.16-1",
+  "slug": "ngrok_latest",
+  "description": "ngrok client for Home Assistant with TCP tunnels for Traccar GPS trackers (SinoTrack, TK103) and HTTP/TLS services.",
+  "url": "https://github.com/Soltinioo/ha-addon-ngrok",
+  "arch": ["amd64", "aarch64"],
+  "startup": "system",
+  "boot": "manual",
+  "init": false,
+  "webui": "http://[HOST]:[PORT:4040]",
+  "ports": {"4040/tcp": 4041},
+  "ports_description": {"4040/tcp": "Local ngrok inspector and agent API (trusted LAN only)"},
+  "options": {
+    "log_level": "info",
+    "auth_token": "",
+    "region": "eu",
+    "tunnels": [],
+    "endpoints": []
+  },
+  "schema": {
+    "log_level": "list(crit|warn|error|info|debug)",
+    "auth_token": "password",
+    "region": "list(auto|us|eu|ap|au|sa|jp|in)?",
+    "tunnels": [
+      {
+        "name": "str",
+        "proto": "list(http|tls|tcp)",
+        "addr": "str",
+        "inspect": "bool?",
+        "auth": "password?",
+        "remote_addr": "str?",
+        "metadata": "str?"
+      }
+    ],
+    "endpoints": [
+      {
+        "name": "str",
+        "url": "str",
+        "upstream": "str",
+        "binding": "list(public|internal)?",
+        "metadata": "str?",
+        "description": "str?"
+      }
+    ]
+  }
+}

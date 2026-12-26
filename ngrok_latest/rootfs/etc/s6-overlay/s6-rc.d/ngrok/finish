@@ -1,0 +1,6 @@
+#!/command/with-contenv bash
+# Stop the container when the agent fails instead of repeatedly opening tunnels.
+if [[ "${1:-0}" != "0" ]]; then
+    echo "[ERROR] ngrok exited with status ${1:-unknown}." >&2
+    /run/s6/basedir/bin/halt
+fi

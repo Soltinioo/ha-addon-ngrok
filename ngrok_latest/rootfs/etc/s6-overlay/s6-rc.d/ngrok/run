@@ -1,0 +1,23 @@
+#!/command/with-contenv bash
+set -euo pipefail
+umask 077
+mkdir -p /ngrok-config
+chmod 0700 /ngrok-config
+config_path=/ngrok-config/ngrok.yml
+tmp_config="$(mktemp /ngrok-config/ngrok.XXXXXX)"
+trap 'rm -f "$tmp_config"' EXIT
+# Do not display options.json, generated configuration, tokens or CLI validation errors.
+if ! jq --exit-status --from-file /usr/share/ngrok/config.jq /data/options.json > "$tmp_config" 2>/dev/null; then
+    echo "[ERROR] Invalid ngrok options. Check token, unique names, tunnel protocols, ports and auth settings." >&2
+    exit 1
+fi
+if ! ngrok config check --config "$tmp_config" >/dev/null 2>&1; then
+    echo "[ERROR] ngrok rejected the generated configuration. Check your tunnel/endpoint settings." >&2
+    exit 1
+fi
+chmod 0600 "$tmp_config"
+mv -f "$tmp_config" "$config_path"
+trap - EXIT
+echo "[INFO] $(ngrok version)"
+echo "[INFO] Starting ngrok tunnels and endpoints."
+exec ngrok start --config "$config_path" --all
