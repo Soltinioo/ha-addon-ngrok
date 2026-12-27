@@ -59,7 +59,7 @@ jobs:
             --label "io.hass.version=$VERSION" \
             --label "io.hass.arch=$ARCH" \
             --label "io.hass.type=app" \
-            --label "io.hass.name=ngrok Client (Local)" \
+            --label "io.hass.name=ngrok Client" \
             --label "io.hass.description=ngrok client for TCP, HTTP and TLS tunnels" \
             --label "io.hass.url=https://github.com/Soltinioo/ha-addon-ngrok" \
             --label "org.opencontainers.image.source=https://github.com/Soltinioo/ha-addon-ngrok" \

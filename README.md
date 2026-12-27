@@ -1,4 +1,4 @@
-# ngrok Client (Local)
+# ngrok Client
 
 An unofficial Home Assistant app for opening ngrok public TCP tunnels for Traccar GPS tracking servers, including trackers such as SinoTrack and TK103, and for forwarding HTTP/TLS services.
 
@@ -16,7 +16,7 @@ In Home Assistant, go to **Settings → Apps → App store → Repositories**, a
 https://github.com/Soltinioo/ha-addon-ngrok
 ```
 
-Install **ngrok Client (Local)**. Home Assistant downloads the matching prebuilt AMD64 or ARM64 image from GHCR instead of building it locally. See [documentation](ngrok_latest/DOCS.md) for configuration and migration.
+Install **ngrok Client**. Home Assistant downloads the matching prebuilt AMD64 or ARM64 image from GHCR instead of building it locally. See [documentation](ngrok_latest/DOCS.md) for configuration and migration.
 
 ## Updates
 
