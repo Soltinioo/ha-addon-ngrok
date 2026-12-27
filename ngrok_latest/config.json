@@ -10,7 +10,7 @@
   "boot": "manual",
   "init": false,
   "webui": "http://[HOST]:[PORT:4040]",
-  "ports": {"4040/tcp": 4041},
+  "ports": {"4040/tcp": 4040},
   "ports_description": {"4040/tcp": "Local ngrok inspector and agent API (trusted LAN only)"},
   "options": {
     "log_level": "info",

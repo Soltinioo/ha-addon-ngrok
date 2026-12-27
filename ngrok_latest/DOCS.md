@@ -47,7 +47,7 @@ Use a real reserved TCP address for a static public TCP endpoint. Do not copy th
 
 ## Inspector and migration
 
-The inspector listens on port 4040 inside the container. Host mapping defaults to 4041 on new installations. Match the old host port if monitoring expects a different mapping. Never expose the inspector/API to the internet; restrict access to your trusted LAN or disable the mapping.
+The inspector listens on port 4040 inside the container. The default host port is also 4040. If an existing installation still uses 4041, set the host port for `4040/tcp` to `4040` in the app's Network settings, save and restart the app. Stop any previous instance using port 4040 first. Never expose the inspector/API to the internet; restrict access to your trusted LAN or disable the mapping.
 
 For a local update, back up your options and keep the directory and slug `ngrok_latest`. Replace source files with the new version and rebuild. For a GitHub installation, Home Assistant downloads the versioned prebuilt image from GHCR (no local build). It uses a different repository-prefixed slug, so it is a separate add-on. Copy existing options securely using the UI, stop the old add-on before starting the new one, and verify both tracker connections. Do not uninstall the original until the new instance works. Public TCP endpoints without reserved addresses can change during restart; trackers must connect to the current address. If validation or connectivity fails, stop the new add-on and restart the original.
 
